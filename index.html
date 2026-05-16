@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product List with Cart</title>
+    <style>
+        :root{--red:#c73a0f;--green:#1ea575;--rose-50:#fcf9f7;--rose-100:#f5eeec;--rose-300:#c9aea6;--rose-400:#ad8a85;--rose-500:#87635a;--rose-900:#260f08;--white:#fff;--radius:8px;--radius-lg:12px;--font:'Segoe UI',system-ui,sans-serif}
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:var(--font);background:var(--rose-50);color:var(--rose-900);line-height:1.5;min-height:100vh;font-size:16px}
+        img{max-width:100%;display:block}
+        button{font-family:inherit;cursor:pointer;border:none;background:none}
+        .container{max-width:1200px;margin:0 auto;padding:40px 24px;display:grid;grid-template-columns:1fr 384px;gap:32px}
+        .products-section h1{font-size:2.5rem;font-weight:700;margin-bottom:32px}
+        .products-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+        .product-card{position:relative}
+        .product-image-wrapper{position:relative;border-radius:var(--radius-lg);overflow:hidden;margin-bottom:38px}
+        .product-image-wrapper img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--radius-lg);border:2px solid transparent;transition:border-color .2s}
+        .product-card.in-cart .product-image-wrapper img{border-color:var(--red)}
+        .add-to-cart-btn{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);background:var(--white);border:1px solid var(--rose-400);border-radius:999px;padding:12px 28px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.05);z-index:2}
+        .add-to-cart-btn:hover{border-color:var(--red);color:var(--red)}
+        .quantity-controls{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);background:var(--red);border-radius:999px;padding:12px;display:none;align-items:center;gap:12px;min-width:140px;z-index:2}
+        .quantity-controls.active{display:flex}
+        .qty-btn{width:18px;height:18px;border-radius:50%;border:1px solid var(--white);background:transparent;color:var(--white);display:flex;align-items:center;justify-content:center;font-size:16px}
+        .qty-btn:hover{background:var(--white);color:var(--red)}
+        .qty-value{color:var(--white);font-weight:600;font-size:14px;min-width:20px;text-align:center}
+        .product-info{padding:0 4px}
+        .product-category{font-size:14px;color:var(--rose-400);margin-bottom:4px}
+        .product-name{font-size:16px;font-weight:600;margin-bottom:4px}
+        .product-price{font-size:16px;font-weight:600;color:var(--red)}
+        .cart-container{background:var(--white);border-radius:var(--radius-lg);padding:24px;box-shadow:0 2px 16px rgba(0,0,0,.04)}
+        .cart-title{font-size:24px;font-weight:700;color:var(--red);margin-bottom:24px}
+        .empty-cart{text-align:center;padding:40px 0;color:var(--rose-500)}
+        .cart-items{margin-bottom:24px}
+        .cart-item{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--rose-100)}
+        .cart-item-name{font-size:14px;font-weight:600;margin-bottom:8px}
+        .cart-item-meta{display:flex;gap:8px;font-size:14px}
+        .cart-item-qty{color:var(--red);font-weight:600}
+        .cart-item-unit{color:var(--rose-400)}
+        .cart-item-total{font-weight:600}
+        .cart-item-remove{width:20px;height:20px;border:1px solid var(--rose-300);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--rose-300);margin-right:12px}
+        .cart-item-remove:hover{border-color:var(--rose-900);color:var(--rose-900)}
+        .cart-summary{border-top:1px solid var(--rose-100);padding-top:24px}
+        .order-total{display:flex;justify-content:space-between;margin-bottom:24px}
+        .order-total-value{font-size:24px;font-weight:700}
+        .carbon-neutral{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--rose-50);padding:16px;border-radius:var(--radius);margin-bottom:24px;font-size:14px}
+        .btn-confirm{width:100%;padding:16px;background:var(--red);color:var(--white);border-radius:999px;font-size:16px;font-weight:600}
+        .btn-confirm:hover{background:var(--rose-900)}
+        .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:1000;padding:20px}
+        .modal-overlay.active{display:flex}
+        .modal{background:var(--white);border-radius:var(--radius-lg);max-width:480px;width:100%;max-height:90vh;overflow-y:auto;padding:40px}
+        .modal-icon{width:48px;height:48px;background:var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:24px;color:var(--white);font-size:24px}
+        .modal-title{font-size:32px;font-weight:700;margin-bottom:8px}
+        .modal-subtitle{color:var(--rose-500);margin-bottom:32px}
+        .modal-order{background:var(--rose-50);border-radius:var(--radius-lg);padding:24px;margin-bottom:32px}
+        .modal-order-item{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--rose-100)}
+        .modal-order-item img{width:48px;height:48px;border-radius:var(--radius);object-fit:cover}
+        .modal-order-item-info{flex:1}
+        .modal-order-item-name{font-size:14px;font-weight:600;margin-bottom:4px}
+        .modal-order-item-meta{font-size:14px;color:var(--rose-400)}
+        .modal-order-item-meta .qty{color:var(--red);font-weight:600}
+        .modal-order-item-total{font-weight:700}
+        .modal-order-total{display:flex;justify-content:space-between;padding-top:24px;margin-top:16px;border-top:1px solid var(--rose-100)}
+        .modal-order-total-value{font-size:24px;font-weight:700}
+        .btn-new-order{width:100%;padding:16px;background:var(--red);color:var(--white);border-radius:999px;font-size:16px;font-weight:600}
+        .btn-new-order:hover{background:var(--rose-900)}
+        .toast-container{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2000}
+        .toast{background:var(--rose-900);color:var(--white);padding:12px 24px;border-radius:var(--radius);font-size:14px;font-weight:600;animation:toastIn .3s}
+        @keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        @media(max-width:1024px){.container{grid-template-columns:1fr}.products-grid{grid-template-columns:repeat(2,1fr)}}
+        @media(max-width:640px){.container{padding:24px 16px}.products-section h1{font-size:2rem}.products-grid{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <section class="products-section">
+            <h1>قائمة المنتجات</h1>
+            <div class="products-grid" id="productsGrid"></div>
+        </section>
+        <aside>
+            <div class="cart-container">
+                <h2 class="cart-title">سلة التسوق <span id="cartCount">0</span></h2>
+                <div id="cartContent"><div class="empty-cart"><p>أضف منتجات إلى سلة التسوق</p></div></div>
+            </div>
+        </aside>
+    </div>
+    <div class="modal-overlay" id="orderModal">
+        <div class="modal">
+            <div class="modal-icon">✓</div>
+            <h2 class="modal-title">تم تأكيد الطلب!</h2>
+            <p class="modal-subtitle">نأمل أن تستمتع بطلبك!</p>
+            <div class="modal-order" id="modalOrder"></div>
+            <button class="btn-new-order" onclick="startNewOrder()">بدء طلب جديد</button>
+        </div>
+    </div>
+    <div class="toast-container" id="toastContainer"></div>
+
+<script>
+const productsData=[
+{id:1,name:"Waffle with Berries",category:"Waffle",price:6.50,image:"https://images.unsplash.com/photo-1562376552-0d160a2f238d?w=400&h=400&fit=crop",thumbnail:"https://images.unsplash.com/photo-1562376552-0d160a2f238d?w=80&h=80&fit=crop"},
+{id:2,name:"Vanilla Bean Crème Brûlée",category:"Crème Brûlée",price:7.00,image:"https://images.unsplash.com/photo-1470124182917-cc6e71b22d6d?w=400&h=400&fit=crop",thumbnail:"https://images.unsplash.com/photo-1470124182917-cc6e71b22d6d?w=80&h=80&fit=crop"},
+{id:3,name:"Macaron Mix of Five",category:"Macaron",price:8.00,image:"https://images.unsplash.com/photo-1569864358642-9d1684040f43?w=400&h=400&fit=crop",thumbnail:"https://images.unsplash.com/photo-1569864358642-9d1684040f43?w=80&h=80&fit=crop"},
+{id:4,name:"Classic Tiramisu",category:"Tiramisu",price:5.50,image:"https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=400&h=400&fit=crop",thumbnail:"https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=80&h=80&fit=crop"},
+{id:5,name:"Pistachio Baklava",category:"Baklava",price:4.00,image:"https://images.unsplash.com/photo-1519676867240-f03562e64548?w=400&h=400&fit=crop",thumbnail:"https://images.unsplash.com/photo-1519676867240-f03562e64548?w=80&h=80&fit=crop"},
+{id:6,name:"Lemon Meringue Pie",category:"Pie",price:5.00,image:"https://images.unsplash.com/photo-1519915028121-7d3463d20b13?w=400&h=400&fit=crop",thumbnail:"https://images.unsplash.com/photo-1519915028121-7d3463d20b13?w=80&h=80&fit=crop"},
+{id:7,name:"Red Velvet Cake",category:"Cake",price:4.50,image:"https://images.unsplash.com/photo-1586788680434-30d324b2d46f?w=400&h=400&fit=crop",thumbnail:"https://images.unsplash.com/photo-1586788680434-30d324b2d46f?w=80&h=80&fit=crop"},
+{id:8,name:"Salted Caramel Brownie",category:"Brownie",price:5.50,image:"https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=400&h=400&fit=crop",thumbnail:"https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=80&h=80&fit=crop"},
+{id:9,name:"Vanilla Panna Cotta",category:"Panna Cotta",price:6.50,image:"https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&h=400&fit=crop",thumbnail:"https://images.unsplash.com/photo-1488477181946-6428a0291777?w=80&h=80&fit=crop"}
+];
+let cart={};
+const productsGrid=document.getElementById('productsGrid'),cartContent=document.getElementById('cartContent'),cartCount=document.getElementById('cartCount'),orderModal=document.getElementById('orderModal'),modalOrder=document.getElementById('modalOrder'),toastContainer=document.getElementById('toastContainer');
+const cartIcon='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
+function init(){renderProducts();renderCart()}
+function renderProducts(){productsGrid.innerHTML=productsData.map(p=>`<article class="product-card" data-product-id="${p.id}"><div class="product-image-wrapper"><img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'"><button class="add-to-cart-btn" id="addBtn-${p.id}" onclick="addToCart(${p.id})">${cartIcon} أضف إلى السلة</button><div class="quantity-controls" id="qtyControls-${p.id}"><button class="qty-btn" onclick="decreaseQty(${p.id})">−</button><span class="qty-value" id="qtyValue-${p.id}">1</span><button class="qty-btn" onclick="increaseQty(${p.id})">+</button></div></div><div class="product-info"><p class="product-category">${p.category}</p><h3 class="product-name">${p.name}</h3><p class="product-price">$${p.price.toFixed(2)}</p></div></article>`).join('')}
+function addToCart(id){const p=productsData.find(x=>x.id===id);if(!p)return;if(!cart[id])cart[id]={...p,quantity:1};else cart[id].quantity++;updateUI(id);showToast(`تمت إضافة ${p.name}`)}
+function increaseQty(id){if(cart[id]){cart[id].quantity++;updateUI(id)}}
+function decreaseQty(id){if(cart[id]){cart[id].quantity--;if(cart[id].quantity<=0)removeFromCart(id);else updateUI(id)}}
+function removeFromCart(id){const p=cart[id];if(p){delete cart[id];updateUI(id);showToast(`تمت إزالة ${p.name}`)}}
+function updateUI(id){const card=document.querySelector(`[data-product-id="${id}"]`),addBtn=document.getElementById(`addBtn-${id}`),qtyControls=document.getElementById(`qtyControls-${id}`),qtyValue=document.getElementById(`qtyValue-${id}`);if(cart[id]){card.classList.add('in-cart');addBtn.style.display='none';qtyControls.classList.add('active');qtyValue.textContent=cart[id].quantity}else{card.classList.remove('in-cart');addBtn.style.display='flex';qtyControls.classList.remove('active')}}
+function renderCart(){const items=Object.values(cart),totalItems=items.reduce((s,i)=>s+i.quantity,0),totalPrice=items.reduce((s,i)=>s+i.price*i.quantity,0);cartCount.textContent=totalItems;if(items.length===0){cartContent.innerHTML='<div class="empty-cart"><p>أضف منتجات إلى سلة التسوق</p></div>'}else{cartContent.innerHTML=`<div class="cart-items">${items.map(item=>`<div class="cart-item"><div><div class="cart-item-name">${item.name}</div><div class="cart-item-meta"><span class="cart-item-qty">${item.quantity}x</span><span class="cart-item-unit">@ $${item.price.toFixed(2)}</span><span class="cart-item-total">$${(item.price*item.quantity).toFixed(2)}</span></div></div><button class="cart-item-remove" onclick="removeFromCart(${item.id})">×</button></div>`).join('')}</div><div class="cart-summary"><div class="order-total"><span>الإجمالي</span><span class="order-total-value">$${totalPrice.toFixed(2)}</span></div><div class="carbon-neutral">🌱 توصيل محايد للكربون</div><button class="btn-confirm" onclick="confirmOrder()">تأكيد الطلب</button></div>`}}
+function confirmOrder(){const items=Object.values(cart);if(!items.length)return;const total=items.reduce((s,i)=>s+i.price*i.quantity,0);modalOrder.innerHTML=items.map(item=>`<div class="modal-order-item"><img src="${item.thumbnail}" alt="" onerror="this.style.display='none'"><div class="modal-order-item-info"><div class="modal-order-item-name">${item.name}</div><div class="modal-order-item-meta"><span class="qty">${item.quantity}x</span> @ $${item.price.toFixed(2)}</div></div><span class="modal-order-item-total">$${(item.price*item.quantity).toFixed(2)}</span></div>`).join('')+`<div class="modal-order-total"><span>الإجمالي</span><span class="modal-order-total-value">$${total.toFixed(2)}</span></div>`;orderModal.classList.add('active');document.body.style.overflow='hidden'}
+function startNewOrder(){Object.keys(cart).map(Number).forEach(id=>{const card=document.querySelector(`[data-product-id="${id}"]`),addBtn=document.getElementById(`addBtn-${id}`),qtyControls=document.getElementById(`qtyControls-${id}`);card.classList.remove('in-cart');addBtn.style.display='flex';qtyControls.classList.remove('active')});cart={};renderCart();cartCount.textContent='0';orderModal.classList.remove('active');document.body.style.overflow='';showToast('تم إعادة تعيين الطلب')}
+function showToast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;toastContainer.appendChild(t);setTimeout(()=>t.remove(),3000)}
+orderModal.addEventListener('click',e=>{if(e.target===orderModal){orderModal.classList.remove('active');document.body.style.overflow=''}});
+init();
+</script>
+</body>
+</html>
